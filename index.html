@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Candle Scanner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:18px}
+h1{color:#38d9a9;margin-bottom:5px}
+.sub{color:#aab6c7}
+.card{background:#1c293b;padding:17px;border-radius:14px;margin:15px 0}
+textarea{width:100%;height:180px;background:#101827;color:white;border:1px solid #52647b;border-radius:9px;padding:12px;font-size:15px}
+button{width:100%;padding:15px;background:#16a879;color:white;border:0;border-radius:9px;font-weight:bold;font-size:17px}
+.result{text-align:center;font-size:30px;font-weight:bold;padding:20px;border-radius:12px;background:#26374b}
+small{color:#aab6c7}
+.value{font-size:23px;color:#38d9a9;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>📊 CANDLE SCANNER</h1>
+<div class="sub">Pocket Option • 1 Minute Analysis</div>
+
+<div class="card">
+<h3>Enter candle data</h3>
+<p><small>One candle per line: Open, High, Low, Close</small></p>
+<textarea id="data" placeholder="1.1000,1.1010,1.0990,1.1005&#10;1.1005,1.1020,1.1000,1.1015"></textarea>
+<p><small>Enter at least 22 candles, oldest first. Use actual chart prices.</small></p>
+<button onclick="scan()">SCAN MARKET</button>
+</div>
+
+<div class="card">
+<h3>Scanner Result</h3>
+<div id="signal" class="result">WAIT</div>
+<p>EMA 9: <span id="ema9" class="value">--</span></p>
+<p>EMA 21: <span id="ema21" class="value">--</span></p>
+<p>RSI 14: <span id="rsi" class="value">--</span></p>
+<p>Pattern: <span id="pattern">--</span></p>
+<p>3-Candle Confirmation: <span id="confirm">--</span></p>
+<p>Analysis: <span id="reason">Enter candle data to begin.</span></p>
+</div>
+
+<div class="card">
+<h3>Trading Reminder</h3>
+<small>Signals are technical indicators, not guaranteed predictions. Confirm manually and test on a demo account first. No automatic trades are placed.</small>
+</div>
+
+<script>
+function ema(values,period){
+ let k=2/(period+1),e=values[0];
+ for(let i=1;i<values.length;i++)
+ e=values[i]*k+e*(1-k);
+ return e;
+}
+function rsi(values){
+ let gains=0,losses=0;
+ for(let i=values.length-14;i<values.length;i++){
+ let d=values[i]-values[i-1];
+ if(d>0)gains+=d;else losses-=d;
+ }
+ if(losses===0)return 100;
+ return 100-100/(1+gains/14/(losses/14));
+}
+function scan(){
+ const lines=document.getElementById('data').value.trim().split(/\n/);
+ let candles=[];
+ for(let line of lines){
+ let v=line.split(/[,\s]+/).map(Number);
+ if(v.length!==4||v.some(x=>!Number.isFinite(x))){
+ alert("Check your candle data. Use Open, High, Low, Close.");
+ return;
+ }
+ let [o,h,l,c]=v;
+ if(h<Math.max(o,c)||l>Math.min(o,c)||h<l){
+ alert("Invalid candle high or low.");
+ return;
+ }
+ candles.push({o,h,l,c});
+ }
+ if(candles.length<22){
+ alert("Please enter at least 22 candles.");
+ return;
+ }
+ let closes=candles.map(x=>x.c);
+ let e9=ema(closes.slice(-30),9);
+ let e21=ema(closes.slice(-30),21);
+ let rv=rsi(closes);
+ let last=candles[candles.length-1];
+ let body=Math.abs(last.c-last.o);
+ let lower=Math.min(last.o,last.c)-last.l;
+ let upper=last.h-Math.max(last.o,last.c);
+ let pattern="No clear pattern";
+ if(lower>body*2&&upper<body)pattern="Hammer";
+ else if(upper>body*2&&lower<body)pattern="Shooting Star";
+ else if(last.c>last.o)pattern="Bullish Candle";
+ else if(last.c<last.o)pattern="Bearish Candle";
+ else pattern="Doji / Neutral";
+ let recent=candles.slice(-3);
+ let up=recent.every(x=>x.c>x.o);
+ let down=recent.every(x=>x.c<x.o);
+ let confirm=up?"3 Bullish Candles":down?"3 Bearish Candles":"No confirmation";
+ let call=e9>e21&&rv>50&&rv<70&&up;
+ let put=e9<e21&&rv<50&&rv>30&&down;
+ let signal=call?"CALL":put?"PUT":"WAIT";
+ document.getElementById('signal').textContent=signal;
+ document.getElementById('ema9').textContent=e9.toFixed(6);
+ document.getElementById('ema21').textContent=e21.toFixed(6);
+ document.getElementById('rsi').textContent=rv.toFixed(2);
+ document.getElementById('pattern').textContent=pattern;
+ document.getElementById('confirm').textContent=confirm;
+ document.getElementById('reason').textContent=
+ signal==="CALL"?"Bullish trend and momentum confirmation.":
+ signal==="PUT"?"Bearish trend and momentum confirmation.":
+ "Conditions are not fully aligned. Wait for confirmation.";
+}
+</script>
+</body>
+</html>
