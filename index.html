@@ -1,120 +1,157 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <title>Candle Scanner</title>
 <style>
+:root{color-scheme:dark;--bg:#101827;--card:#1c293b;--muted:#aab6c7;--green:#19b889;--red:#ef6262;--line:#40516a}
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:18px}
-h1{color:#38d9a9;margin-bottom:5px}
-.sub{color:#aab6c7}
-.card{background:#1c293b;padding:17px;border-radius:14px;margin:15px 0}
-textarea{width:100%;height:180px;background:#101827;color:white;border:1px solid #52647b;border-radius:9px;padding:12px;font-size:15px}
-button{width:100%;padding:15px;background:#16a879;color:white;border:0;border-radius:9px;font-weight:bold;font-size:17px}
-.result{text-align:center;font-size:30px;font-weight:bold;padding:20px;border-radius:12px;background:#26374b}
-small{color:#aab6c7}
-.value{font-size:23px;color:#38d9a9;font-weight:bold}
+body{margin:0;padding:22px 16px 40px;background:var(--bg);color:#f4f7fb;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:auto}
+h1{font-size:clamp(27px,6vw,40px);line-height:1.15;color:#38d9a9;margin:0 0 6px}
+.sub,.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid #263950;border-radius:22px;padding:20px;margin:20px 0}
+h2{font-size:22px;margin:0 0 12px}
+label{display:block;font-weight:650;margin:16px 0 7px}
+textarea,input[type=file]{width:100%;font:inherit}
+textarea{height:210px;resize:vertical;padding:14px;border:1px solid var(--line);border-radius:14px;background:#101827;color:#fff;line-height:1.6}
+input[type=file]{padding:12px;border:1px dashed var(--line);border-radius:12px;background:#101827;color:var(--muted)}
+button{width:100%;border:0;border-radius:14px;padding:15px 18px;background:var(--green);color:#05251c;font-size:18px;font-weight:800;margin-top:16px}
+button:active{transform:scale(.99)}
+.note{font-size:14px;color:var(--muted)}
+#preview{display:none;max-width:100%;max-height:360px;margin-top:12px;border-radius:12px;border:1px solid var(--line)}
+.result{font-size:34px;font-weight:900;text-align:center;padding:18px;border-radius:16px;background:#26384e}
+.result.call{color:#5ce1b5}.result.put{color:#ff8585}.result.wait{color:#ffd27a}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.metric{background:#101827;border:1px solid #2b3d54;padding:12px;border-radius:12px}
+.metric b{display:block;font-size:20px}
+.small{font-size:13px;color:var(--muted)}
+#error{color:#ff9b9b;margin-top:12px}
+hr{border:0;border-top:1px solid #34465d;margin:18px 0}
+footer{font-size:13px;color:var(--muted);padding:4px 2px}
+@media(min-width:600px){body{padding-top:34px}.card{padding:26px}}
 </style>
 </head>
 <body>
-<h1>📊 CANDLE SCANNER</h1>
-<div class="sub">Pocket Option • 1 Minute Analysis</div>
+<main>
+  <h1>📊 CANDLE SCANNER</h1>
+  <div class="sub">Pocket Option • 1-minute analysis • Manual confirmation only</div>
 
-<div class="card">
-<h3>Enter candle data</h3>
-<p><small>One candle per line: Open, High, Low, Close</small></p>
-<textarea id="data" placeholder="1.1000,1.1010,1.0990,1.1005&#10;1.1005,1.1020,1.1000,1.1015"></textarea>
-<p><small>Enter at least 22 candles, oldest first. Use actual chart prices.</small></p>
-<button onclick="scan()">SCAN MARKET</button>
-</div>
+  <section class="card">
+    <h2>1. Add chart screenshot (optional)</h2>
+    <p class="muted">Pumili ng screenshot mula sa phone mo para makita rito bilang visual reference.</p>
+    <input id="shot" type="file" accept="image/*">
+    <img id="preview" alt="Chart screenshot preview">
+    <p class="note">Important: Hindi awtomatikong nakakakuha ng eksaktong OHLC prices mula sa larawan. Para sa tamang EMA at RSI calculation, ilagay pa rin ang candle values sa ibaba.</p>
+  </section>
 
-<div class="card">
-<h3>Scanner Result</h3>
-<div id="signal" class="result">WAIT</div>
-<p>EMA 9: <span id="ema9" class="value">--</span></p>
-<p>EMA 21: <span id="ema21" class="value">--</span></p>
-<p>RSI 14: <span id="rsi" class="value">--</span></p>
-<p>Pattern: <span id="pattern">--</span></p>
-<p>3-Candle Confirmation: <span id="confirm">--</span></p>
-<p>Analysis: <span id="reason">Enter candle data to begin.</span></p>
-</div>
+  <section class="card">
+    <h2>2. Enter candle data</h2>
+    <p class="muted">One candle per line: Open, High, Low, Close. Oldest candle first. At least 22 candles.</p>
+    <textarea id="data" spellcheck="false" placeholder="1.1000,1.1010,1.0990,1.1005&#10;1.1005,1.1020,1.1000,1.1015"></textarea>
+    <p class="note">Gumamit ng actual OHLC values mula sa chart. Huwag gamitin ang sample values bilang live market data.</p>
+    <button id="scan">SCAN MARKET</button>
+    <div id="error" role="alert"></div>
+  </section>
 
-<div class="card">
-<h3>Trading Reminder</h3>
-<small>Signals are technical indicators, not guaranteed predictions. Confirm manually and test on a demo account first. No automatic trades are placed.</small>
-</div>
+  <section class="card" aria-live="polite">
+    <h2>Scanner Result</h2>
+    <div id="signal" class="result wait">WAIT</div>
+    <div class="grid">
+      <div class="metric"><span class="small">EMA 9</span><b id="ema9">—</b></div>
+      <div class="metric"><span class="small">EMA 21</span><b id="ema21">—</b></div>
+      <div class="metric"><span class="small">RSI 14</span><b id="rsi">—</b></div>
+      <div class="metric"><span class="small">Candlestick pattern</span><b id="pattern">—</b></div>
+      <div class="metric"><span class="small">3-candle confirmation</span><b id="confirm">—</b></div>
+      <div class="metric"><span class="small">Candle-based buyers estimate</span><b id="buyers">—</b></div>
+      <div class="metric"><span class="small">Candle-based sellers estimate</span><b id="sellers">—</b></div>
+      <div class="metric"><span class="small">Trend</span><b id="trend">—</b></div>
+    </div>
+    <hr>
+    <b>Reason</b>
+    <p id="reason" class="muted">Ilagay ang candle data at pindutin ang Scan Market.</p>
+    <p class="note">Ang buyer/seller percentages ay estimate lamang batay sa bullish/bearish candles, hindi tunay na order-flow data mula sa Pocket Option.</p>
+  </section>
 
+  <footer>Educational analysis tool only. CALL/PUT are not guarantees. Check the live chart and confirm manually before any trade. Never risk money you cannot afford to lose.</footer>
+</main>
 <script>
-function ema(values,period){
- let k=2/(period+1),e=values[0];
- for(let i=1;i<values.length;i++)
- e=values[i]*k+e*(1-k);
- return e;
+const $ = id => document.getElementById(id);
+$('shot').addEventListener('change', e => {
+  const f=e.target.files && e.target.files[0];
+  if(!f) return;
+  if(!f.type.startsWith('image/')) return;
+  const url=URL.createObjectURL(f);
+  $('preview').src=url;
+  $('preview').style.display='block';
+});
+function ema(values, period){
+  const k=2/(period+1);
+  let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+  for(let i=period;i<values.length;i++) v=values[i]*k+v*(1-k);
+  return v;
 }
-function rsi(values){
- let gains=0,losses=0;
- for(let i=values.length-14;i<values.length;i++){
- let d=values[i]-values[i-1];
- if(d>0)gains+=d;else losses-=d;
- }
- if(losses===0)return 100;
- return 100-100/(1+gains/14/(losses/14));
+function rsi(values, period=14){
+  let gains=0,losses=0;
+  for(let i=1;i<=period;i++){
+    const d=values[i]-values[i-1];
+    if(d>0) gains+=d; else losses-=d;
+  }
+  let ag=gains/period, al=losses/period;
+  for(let i=period+1;i<values.length;i++){
+    const d=values[i]-values[i-1];
+    ag=(ag*(period-1)+Math.max(d,0))/period;
+    al=(al*(period-1)+Math.max(-d,0))/period;
+  }
+  if(al===0) return 100;
+  return 100-(100/(1+ag/al));
 }
-function scan(){
- const lines=document.getElementById('data').value.trim().split(/\n/);
- let candles=[];
- for(let line of lines){
- let v=line.split(/[,\s]+/).map(Number);
- if(v.length!==4||v.some(x=>!Number.isFinite(x))){
- alert("Check your candle data. Use Open, High, Low, Close.");
- return;
- }
- let [o,h,l,c]=v;
- if(h<Math.max(o,c)||l>Math.min(o,c)||h<l){
- alert("Invalid candle high or low.");
- return;
- }
- candles.push({o,h,l,c});
- }
- if(candles.length<22){
- alert("Please enter at least 22 candles.");
- return;
- }
- let closes=candles.map(x=>x.c);
- let e9=ema(closes.slice(-30),9);
- let e21=ema(closes.slice(-30),21);
- let rv=rsi(closes);
- let last=candles[candles.length-1];
- let body=Math.abs(last.c-last.o);
- let lower=Math.min(last.o,last.c)-last.l;
- let upper=last.h-Math.max(last.o,last.c);
- let pattern="No clear pattern";
- if(lower>body*2&&upper<body)pattern="Hammer";
- else if(upper>body*2&&lower<body)pattern="Shooting Star";
- else if(last.c>last.o)pattern="Bullish Candle";
- else if(last.c<last.o)pattern="Bearish Candle";
- else pattern="Doji / Neutral";
- let recent=candles.slice(-3);
- let up=recent.every(x=>x.c>x.o);
- let down=recent.every(x=>x.c<x.o);
- let confirm=up?"3 Bullish Candles":down?"3 Bearish Candles":"No confirmation";
- let call=e9>e21&&rv>50&&rv<70&&up;
- let put=e9<e21&&rv<50&&rv>30&&down;
- let signal=call?"CALL":put?"PUT":"WAIT";
- document.getElementById('signal').textContent=signal;
- document.getElementById('ema9').textContent=e9.toFixed(6);
- document.getElementById('ema21').textContent=e21.toFixed(6);
- document.getElementById('rsi').textContent=rv.toFixed(2);
- document.getElementById('pattern').textContent=pattern;
- document.getElementById('confirm').textContent=confirm;
- document.getElementById('reason').textContent=
- signal==="CALL"?"Bullish trend and momentum confirmation.":
- signal==="PUT"?"Bearish trend and momentum confirmation.":
- "Conditions are not fully aligned. Wait for confirmation.";
+function detectPattern(c){
+  const x=c[c.length-1], body=Math.abs(x.c-x.o), range=x.h-x.l;
+  const upper=x.h-Math.max(x.o,x.c), lower=Math.min(x.o,x.c)-x.l;
+  if(range===0) return 'Doji / Neutral';
+  if(body<=range*.1) return 'Doji';
+  if(lower>=body*2 && upper<=body) return 'Hammer-like';
+  if(upper>=body*2 && lower<=body) return 'Shooting-star-like';
+  if(x.c>x.o) return 'Bullish candle';
+  if(x.c<x.o) return 'Bearish candle';
+  return 'Neutral';
 }
+$('scan').addEventListener('click',()=>{
+  $('error').textContent='';
+  const lines=$('data').value.trim().split(/\n+/).filter(x=>x.trim());
+  const candles=[];
+  for(let i=0;i<lines.length;i++){
+    const p=lines[i].trim().split(/[,\s]+/).map(Number);
+    if(p.length!==4 || p.some(v=>!Number.isFinite(v))){$('error').textContent='Line '+(i+1)+': gamitin ang Open, High, Low, Close na may comma.';return;}
+    const [o,h,l,c]=p;
+    if(h<Math.max(o,c,l) || l>Math.min(o,c,h) || h<l){$('error').textContent='Line '+(i+1)+': may invalid na High/Low value.';return;}
+    candles.push({o,h,l,c});
+  }
+  if(candles.length<22){$('error').textContent='Kailangan ng hindi bababa sa 22 candles. Oldest first.';return;}
+  const closes=candles.map(x=>x.c), e9=ema(closes,9), e21=ema(closes,21), rv=rsi(closes,14);
+  const last=candles[candles.length-1], recent=candles.slice(-3);
+  const up=recent.every(x=>x.c>x.o), down=recent.every(x=>x.c<x.o);
+  const pat=detectPattern(candles);
+  const bullish=e9>e21 && rv>50 && rv<70 && up;
+  const bearish=e9<e21 && rv<50 && rv>30 && down;
+  const sig=bullish?'CALL':bearish?'PUT':'WAIT';
+  const bullCount=candles.filter(x=>x.c>x.o).length;
+  const bearCount=candles.filter(x=>x.c<x.o).length;
+  const total=bullCount+bearCount;
+  const bp=total?Math.round(bullCount/total*100):50, sp=100-bp;
+  $('signal').textContent=sig;
+  $('signal').className='result '+(sig==='CALL'?'call':sig==='PUT'?'put':'wait');
+  $('ema9').textContent=e9.toFixed(6); $('ema21').textContent=e21.toFixed(6);
+  $('rsi').textContent=rv.toFixed(2);
+  $('pattern').textContent=pat;
+  $('confirm').textContent=up?'3 Bullish candles':down?'3 Bearish candles':'No 3-candle confirmation';
+  $('buyers').textContent=bp+'%'; $('sellers').textContent=sp+'%';
+  $('trend').textContent=e9>e21?'Bullish':e9<e21?'Bearish':'Sideways';
+  $('reason').textContent=sig==='CALL'?'EMA 9 above EMA 21, RSI is between 50 and 70, and the last 3 candles are bullish. Check the live chart before deciding.':sig==='PUT'?'EMA 9 below EMA 21, RSI is between 30 and 50, and the last 3 candles are bearish. Check the live chart before deciding.':'Hindi kumpleto ang kondisyon para sa CALL o PUT. Maghintay ng mas malinaw na setup.';
+});
 </script>
 </body>
 </html>
